@@ -92,10 +92,13 @@ const layer = Layer.effect(
 
     const resolveModel = (session: SessionSchema.Info) => models.resolve(session, model.available)
 
+    // Privacy build: session titles are manual-only. No selection means SessionTitle.generate
+    // stops before assembling or sending any title request. Kept as a runtime flag rather than
+    // a literal so the code below stays reachable and keeps its narrowing.
+    const titlesEnabled = Boolean(process.env.OPENCODE_ENABLE_TITLE_AGENT)
+
     const selectTitle = Effect.fn("SessionContext.selectTitle")(function* (session: SessionSchema.Info) {
-      // Privacy build: session titles are manual-only. Returning no selection makes
-      // SessionTitle.generate stop before assembling or sending any title request.
-      if (true) return
+      if (!titlesEnabled) return
       const agent = yield* agents.get(Agent.ID.make("title"))
       if (!agent) return
       const primary = yield* resolveModel(session).pipe(Effect.orElseSucceed(() => undefined))

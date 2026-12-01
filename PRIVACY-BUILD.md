@@ -10,7 +10,7 @@ built and run locally; nothing is published.
 | --- | --- |
 | `packages/cli/src/services/updater.ts` | Update check is hard-skipped — never phones home. |
 | `packages/core/src/config/normalize.ts` | `share` is force-set to `"disabled"`. |
-| `packages/core/src/session/context.ts` | `selectTitle` always returns no selection — session titles are manual-only. |
+| `packages/core/src/session/context.ts` | `selectTitle` returns no selection unless `OPENCODE_ENABLE_TITLE_AGENT` is set — session titles are manual-only by default. |
 | `packages/app/src/entry.tsx` | Sentry init hard-off. |
 | `packages/app/src/app.tsx` | Sentry capture removed from the error boundary. |
 | `packages/app/src/shell/errors/error.tsx` | Sentry fatal-error capture removed. |
@@ -84,6 +84,10 @@ Titles are manual-only, gated in source, so no title request is sent regardless 
 `~/.config/opencode/opencode.v2.jsonc` additionally disables the `title` agent, which keeps
 it out of the agent registry. Rename via the GUI tab menu (Rename) or TUI `/rename <title>`;
 the empty-string branch of that route is a no-op by design.
+
+The gate is a runtime flag (`OPENCODE_ENABLE_TITLE_AGENT`) rather than a literal `true`
+because a literal makes the remainder of `selectTitle` unreachable, and TypeScript drops
+narrowing in unreachable code — `bun run check`, which the husky pre-push hook runs, fails.
 
 Compaction follows the session's own model — v2 has no separate small-model knob — so
 `"compaction": {"auto": false}` would suppress both the automatic summary and the
