@@ -4,6 +4,10 @@ Base: `anomalyco/opencode`, branch `v2`, commit `f0ed4f6`.
 This snapshot is that tree with the changes below committed on top. Everything here is
 built and run locally; nothing is published.
 
+Snapshot scope: `.github/workflows/` is intentionally absent — those jobs need upstream
+repository secrets and only fail elsewhere. Build scripts still read `.github/TEAM_MEMBERS`,
+which is kept.
+
 ## Hardening applied
 
 | File | Change |
