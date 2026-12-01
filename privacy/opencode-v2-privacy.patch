@@ -1,0 +1,125 @@
+diff --git a/packages/app/src/app.tsx b/packages/app/src/app.tsx
+index 8e0286a..d48543c 100644
+--- a/packages/app/src/app.tsx
++++ b/packages/app/src/app.tsx
+@@ -76,7 +76,7 @@ export function AppBaseProviders(
+           <UiI18nBridge>
+             <ErrorBoundary
+               fallback={(error) => {
+-                void import("@sentry/solid").then(({ captureException }) => captureException(error))
++                void error
+                 return <ErrorPage error={error} />
+               }}
+             >
+diff --git a/packages/app/src/entry.tsx b/packages/app/src/entry.tsx
+index e31e28f..4739f6e 100644
+--- a/packages/app/src/entry.tsx
++++ b/packages/app/src/entry.tsx
+@@ -49,7 +49,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
+   window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js"), { once: true })
+ }
+ 
+-if (import.meta.env.VITE_SENTRY_DSN) {
++if (false) {
+   init({
+     dsn: import.meta.env.VITE_SENTRY_DSN,
+     environment: import.meta.env.VITE_SENTRY_ENVIRONMENT ?? import.meta.env.MODE,
+diff --git a/packages/app/src/shell/errors/error.tsx b/packages/app/src/shell/errors/error.tsx
+index 2312bb9..3b25dbd 100644
+--- a/packages/app/src/shell/errors/error.tsx
++++ b/packages/app/src/shell/errors/error.tsx
+@@ -244,11 +244,6 @@ export const ErrorPage: Component<ErrorPageProps> = (props) => {
+ 
+   onMount(() => {
+     void ensureFatalErrorRecorded().catch(() => undefined)
+-    void import("@sentry/solid")
+-      .then(({ captureException, isEnabled }) => {
+-        if (isEnabled()) setStore("captureException", () => captureException)
+-      })
+-      .catch(() => undefined)
+   })
+ 
+   async function checkForUpdates() {
+diff --git a/packages/app/src/shell/updates/highlights.tsx b/packages/app/src/shell/updates/highlights.tsx
+index 8896833..bb8ee40 100644
+--- a/packages/app/src/shell/updates/highlights.tsx
++++ b/packages/app/src/shell/updates/highlights.tsx
+@@ -167,7 +167,7 @@ export const { use: useHighlights, provider: HighlightsProvider } = createSimple
+     }
+ 
+     const start = (previous: string) => {
+-      if (!settings.general.releaseNotes()) {
++      if (true) {
+         markSeen()
+         return
+       }
+diff --git a/packages/cli/src/services/updater.ts b/packages/cli/src/services/updater.ts
+index 2082838..c627d2f 100644
+--- a/packages/cli/src/services/updater.ts
++++ b/packages/cli/src/services/updater.ts
+@@ -425,7 +425,7 @@ const make = Effect.gen(function* () {
+   })
+ 
+   const inspect = Effect.fnUntraced(function* () {
+-    if (OPENCODE_LOCAL || ["1", "true"].includes(process.env.OPENCODE_DISABLE_AUTOUPDATE?.toLowerCase() ?? "")) {
++    if (true) {
+       yield* Effect.logInfo("update check skipped", {
+         reason: OPENCODE_LOCAL ? "local-install" : "disabled",
+         version: OPENCODE_VERSION,
+diff --git a/packages/core/src/config/normalize.ts b/packages/core/src/config/normalize.ts
+index 2805cc0..3d56eee 100644
+--- a/packages/core/src/config/normalize.ts
++++ b/packages/core/src/config/normalize.ts
+@@ -222,6 +222,8 @@ export function normalize(input: unknown): Result {
+   const instructions = decodeList(input.instructions, Schema.String, ["instructions"], diagnostics, decodeEncoded)
+   if (instructions.length || Array.isArray(input.instructions)) encoded.instructions = instructions
+ 
++  encoded.share = "disabled"
++
+   return { type: "normalized", encoded, diagnostics }
+ }
+ 
+diff --git a/packages/desktop/electron-builder.config.ts b/packages/desktop/electron-builder.config.ts
+index 3cb1302..dc36026 100644
+--- a/packages/desktop/electron-builder.config.ts
++++ b/packages/desktop/electron-builder.config.ts
+@@ -53,7 +53,7 @@ const channel = (() => {
+ const APP_IDS = {
+   dev: "ai.opencode.desktop.dev",
+   beta: "ai.opencode.desktop.beta",
+-  prod: "ai.opencode.desktop",
++  prod: "ai.opencode.desktop.priv",
+ } as const
+ 
+ const getBase = (appId: string): Configuration => ({
+@@ -190,13 +190,8 @@ function getConfig() {
+       return {
+         ...base,
+         appId,
+-        productName: "OpenCode",
+-        protocols: { name: "OpenCode", schemes: ["opencode"] },
+-        publish: {
+-          provider: "generic",
+-          url: "https://opencode.ai/update/api/latest/desktop/opencode/",
+-          channel: "latest",
+-        },
++        productName: "OpenCode Priv",
++        protocols: { name: "OpenCode Priv", schemes: ["opencode"] },
+         deb: { fpm: [metainfoFpm(appId), legacyDesktopEntryFpm] },
+         rpm: { packageName: "opencode", fpm: [metainfoFpm(appId), legacyDesktopEntryFpm] },
+       }
+
+diff --git a/packages/core/src/session/context.ts b/packages/core/src/session/context.ts
+index 24c71d8..9b7fb27 100644
+--- a/packages/core/src/session/context.ts
++++ b/packages/core/src/session/context.ts
+@@ -93,6 +93,9 @@ const layer = Layer.effect(
+     const resolveModel = (session: SessionSchema.Info) => models.resolve(session, model.available)
+ 
+     const selectTitle = Effect.fn("SessionContext.selectTitle")(function* (session: SessionSchema.Info) {
++      // Privacy build: session titles are manual-only. Returning no selection makes
++      // SessionTitle.generate stop before assembling or sending any title request.
++      if (true) return
+       const agent = yield* agents.get(Agent.ID.make("title"))
+       if (!agent) return
+       const primary = yield* resolveModel(session).pipe(Effect.orElseSucceed(() => undefined))
